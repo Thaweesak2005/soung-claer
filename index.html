@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonic Master Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: radial-gradient(circle, #1a1a2e 0%, #16213e 100%); min-height: 100vh; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        input[type=range] { width: 100%; accent-color: #4f46e5; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-6">
+
+    <div class="glass p-8 rounded-3xl shadow-2xl w-full max-w-md text-center">
+        <h1 class="text-3xl font-bold mb-2 text-indigo-400">Sonic Cleaner Pro</h1>
+        <p class="text-gray-400 mb-8">ระบบขจัดฝุ่นและน้ำประสิทธิภาพสูง</p>
+
+        <div class="mb-8">
+            <span class="text-5xl font-mono font-bold text-white" id="freqLabel">165</span>
+            <span class="text-indigo-400">Hz</span>
+        </div>
+
+        <input type="range" id="freqSlider" min="100" max="500" value="165" class="mb-4">
+        <div class="flex justify-between text-xs text-gray-500 mb-8">
+            <span>Low (Deep Bass)</span>
+            <span>High (Sharp)</span>
+        </div>
+
+        <div id="timerDisplay" class="text-xl mb-4 font-bold text-emerald-400 hidden">
+            Cleaning: <span id="seconds">30</span>s
+        </div>
+
+        <button id="mainBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 py-4 rounded-2xl font-bold text-xl shadow-lg transition-all active:scale-95">
+            START CLEANING
+        </button>
+    </div>
+
+    <p class="mt-8 text-xs text-gray-500">Designed for Mobile & Desktop</p>
+
+    <script>
+        let audioCtx, oscillator, gainNode;
+        let isPlaying = false;
+        let timeLeft = 30;
+        let timerInterval;
+
+        const mainBtn = document.getElementById('mainBtn');
+        const freqSlider = document.getElementById('freqSlider');
+        const freqLabel = document.getElementById('freqLabel');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const secondsText = document.getElementById('seconds');
+
+        freqSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            freqLabel.innerText = val;
+            if (oscillator) {
+                oscillator.frequency.setTargetAtTime(val, audioCtx.currentTime, 0.1);
+            }
+        });
+
+        function startCleaning() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            oscillator = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(freqSlider.value, audioCtx.currentTime);
+            
+            // Fade in/out เพื่อความสมูท
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 0.1);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+
+            // Timer logic
+            isPlaying = true;
+            timeLeft = 30;
+            timerDisplay.classList.remove('hidden');
+            mainBtn.innerText = "STOP";
+            mainBtn.classList.replace('bg-indigo-600', 'bg-red-500');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                secondsText.innerText = timeLeft;
+                if (timeLeft <= 0) stopCleaning();
+            }, 1000);
+        }
+
+        function stopCleaning() {
+            if (oscillator) {
+                oscillator.stop();
+                audioCtx.close();
+            }
+            clearInterval(timerInterval);
+            isPlaying = false;
+            timerDisplay.classList.add('hidden');
+            mainBtn.innerText = "START CLEANING";
+            mainBtn.classList.replace('bg-red-500', 'bg-indigo-600');
+        }
+
+        mainBtn.addEventListener('click', () => {
+            if (!isPlaying) startCleaning();
+            else stopCleaning();
+        });
+    </script>
+</body>
+</html>
